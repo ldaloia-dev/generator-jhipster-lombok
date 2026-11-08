@@ -94,16 +94,64 @@ jobs:
       - name: Dump docker logs
         if: always()
         uses: jwalton/gh-docker-logs@v2
+  smoke-samples:
+    name: ${{ matrix.sample-name }} smoke
+    runs-on: ubuntu-latest
+    needs: build-matrix
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sample: sample-maven-app
+            sample-name: maven-smoke
+            build-command: ./mvnw -q -DskipTests compile
+          - sample: sample-gradle-app
+            sample-name: gradle-smoke
+            build-command: ./gradlew test --no-daemon
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}/app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: generator-jhipster-lombok
+          fetch-depth: 2
+      - uses: jhipster/actions/setup-runner@v0
+        with:
+          java-version: '17'
+          node-version: '22'
+          maven-cache: true
+          gradle-cache: true
+          binary-dir: ${{ github.workspace }}/generator-jhipster-lombok/cli/
+      - run: npm install
+        working-directory: ${{ github.workspace }}/generator-jhipster-lombok
+      - name: Generate smoke sample
+        run: cli.cjs generate-sample ${{ matrix.sample }} --skip-jhipster-dependencies --skip-install
+        working-directory: ${{ github.workspace }}/generator-jhipster-lombok
+      - name: Compile generated application
+        run: ${{ matrix.build-command }}
+      - name: Upload smoke build logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ matrix.sample-name }}
+          path: |
+            ${{ github.workspace }}/app/**/build/test-results
+            ${{ github.workspace }}/app/**/target/surefire-reports
+          if-no-files-found: ignore
   check-samples:
     permissions:
       contents: none
     runs-on: ubuntu-latest
-    needs: [samples]
+    needs: [samples, smoke-samples]
     if: always()
     steps:
       - run: |
           echo '${{ toJSON(needs) }}'
           if [ 'skipped' == '${{ needs.samples.result }}' ] || [ 'success' == '${{ needs.samples.result }}' ] || [ 'closed' == '${{ github.event.action }}' ]; then
-            exit 0
+            if [ 'skipped' == '${{ needs.smoke-samples.result }}' ] || [ 'success' == '${{ needs.smoke-samples.result }}' ] || [ 'closed' == '${{ github.event.action }}' ]; then
+              exit 0
+            fi
           fi
           exit 1
