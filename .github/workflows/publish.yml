@@ -6,7 +6,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # npm provenance
+  id-token: write # npm trusted publishing (OIDC) and provenance
 
 jobs:
   build:
@@ -17,8 +17,9 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org/
+      # Trusted publishing requires npm >= 11.5.1
+      - run: npm install -g npm@11
       - run: npm ci
       - run: npm test
+      # No token: npm authenticates this workflow through the trusted publisher configured on npmjs.com
       - run: npm publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}

@@ -3,15 +3,15 @@
 How a new version of `generator-jhipster-lombok` is prepared and published to npm.
 
 Publishing is automated: the [Publish workflow](.github/workflows/publish.yml) runs when a **GitHub Release is published**,
-runs the tests and executes `npm publish` with the `NPM_TOKEN` repository secret.
+runs the tests and executes `npm publish` through npm **trusted publishing** (GitHub OIDC): no npm token is stored in the repository.
 Nobody runs `npm publish` from a local machine.
 
 ## Prerequisites
 
 - Node.js `^22.18.0 || >= 24.11.0` (`nvm use 24`) and Java 21.
 - Push rights on `main` in `ldaloia-dev/generator-jhipster-lombok`.
-- A valid npm automation token with publish rights on `generator-jhipster-lombok`, stored as the `NPM_TOKEN` secret
-  (GitHub → Settings → Secrets and variables → Actions). Tokens expire: check it before releasing.
+- Trusted publisher configured on npmjs.com (one-time setup): package `generator-jhipster-lombok` → Settings → Trusted Publisher →
+  GitHub Actions, repository `ldaloia-dev/generator-jhipster-lombok`, workflow `publish.yml`, with **publish directly** allowed.
 
 ## Versioning
 
@@ -99,6 +99,9 @@ npx jhipster-lombok --skip-install
 
 ## If publishing fails
 
-- `401`/`403` from npm: the `NPM_TOKEN` secret is missing or expired. Replace it and use **Re-run jobs** on the failed workflow run.
+- `401`/`403`/`404` from npm: check the trusted publisher on npmjs.com (repository, workflow file name `publish.yml`, **publish directly** allowed),
+  then use **Re-run jobs** on the failed workflow run.
+- Version staged instead of published: the trusted publisher only allows `npm stage publish`. Promote the staged version on npmjs.com
+  (requires 2FA) or allow **publish directly**.
 - Tests failing in the workflow: fix on `main`, then release a new patch version. A version already published on npm cannot be published again.
 - Wrong version published: `npm deprecate generator-jhipster-lombok@X.Y.Z "<reason>"` and release a new version. Avoid `npm unpublish`.
