@@ -1,6 +1,6 @@
 {
   "name": "generator-jhipster-lombok",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "A JHipster blueprint that uses lombok for selected classes.",
   "keywords": [
     "yeoman-generator",
