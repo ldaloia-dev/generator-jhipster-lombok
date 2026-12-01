@@ -14,7 +14,8 @@ class LombokToStringTest {
     @Test
     void toStringShouldNotTraverseRelationships() {
         Author author = new Author().name("author");
-        Blog blog = new Blog().name("blog").handle("handle").author(author);
+        // no Blog-Author one-to-one in the reactive sample: JHipster generates an invalid "blog-is-null" query for it
+        Blog blog = new Blog().name("blog").handle("handle");
         Post post = new Post().title("title").author(author);
         blog.addPost(post);
         Tag tag = new Tag().name("tag");

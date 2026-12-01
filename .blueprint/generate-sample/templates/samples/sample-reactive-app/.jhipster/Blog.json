@@ -21,15 +21,6 @@
   "name": "Blog",
   "relationships": [
     {
-      "documentation": "bidirectional one-to-one",
-      "otherEntityField": "name",
-      "otherEntityName": "author",
-      "otherEntityRelationshipName": "blog",
-      "relationshipName": "author",
-      "relationshipSide": "left",
-      "relationshipType": "one-to-one"
-    },
-    {
       "documentation": "bidirectional one-to-many / many-to-one",
       "otherEntityName": "post",
       "otherEntityRelationshipName": "blog",
