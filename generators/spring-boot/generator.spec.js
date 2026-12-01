@@ -144,6 +144,8 @@ describe('SubGenerator spring-boot of lombok JHipster blueprint', () => {
           result.assertFileContent('build.gradle', 'compileOnly "org.projectlombok:lombok"');
           result.assertFileContent('build.gradle', 'annotationProcessor "org.projectlombok:lombok"');
           result.assertFileContent('build.gradle', 'annotationProcessor libs.lombok.mapstruct.binding');
+          // generated sources must not be a main source folder (breaks recompilation with Lombok + MapStruct)
+          result.assertNoFileContent('build.gradle', 'build/generated/sources/annotationProcessor/java/main');
         });
       }
     });

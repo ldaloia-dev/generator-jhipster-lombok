@@ -58,6 +58,21 @@ export default class extends BaseApplicationGenerator {
           ],
         });
       },
+      removeGeneratedSourcesFromGradleSourceSet({ application }) {
+        const { buildToolGradle, lombokCriteria, lombokDto, lombokEntity, lombokMapper } = application;
+        if (!buildToolGradle || (!lombokCriteria && !lombokDto && !lombokEntity && !lombokMapper)) return;
+
+        // JHipster's `eclipse { sourceSets { ... } }` block resolves `sourceSets` to the Gradle project, so the annotation
+        // processor output becomes a main source folder. Lombok disables Gradle incremental annotation processing, so the
+        // next compilation sees the generated MapStruct implementations as sources and fails with
+        // "No implementation was created for XxxMapper due to having a problem in the erroneous element".
+        this.editFile('build.gradle', { ignoreNonExisting: true }, content =>
+          content.replace(
+            /\neclipse \{\n\s*sourceSets \{\n\s*main \{\n\s*java \{\n\s*srcDirs \+= \["build\/generated\/sources\/annotationProcessor\/java\/main"\]\n\s*\}\n\s*\}\n\s*\}\n\}\n/,
+            '\n',
+          ),
+        );
+      },
     });
   }
 
