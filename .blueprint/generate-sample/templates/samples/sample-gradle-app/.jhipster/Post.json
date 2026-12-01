@@ -2,7 +2,7 @@
   "annotations": {
     "changelogDate": "20210928233819"
   },
-  "applications": ["jhipster"],
+  "applications": ["*"],
   "dto": "mapstruct",
   "fields": [
     {
@@ -21,24 +21,34 @@
       "fieldValidateRules": ["required"]
     }
   ],
+  "jpaMetamodelFiltering": true,
   "name": "Post",
   "relationships": [
     {
+      "documentation": "unidirectional many-to-one",
       "otherEntityField": "name",
-      "otherEntityName": "blog",
-      "relationshipName": "blog",
+      "otherEntityName": "author",
+      "relationshipName": "author",
       "relationshipSide": "left",
       "relationshipType": "many-to-one"
     },
     {
+      "documentation": "bidirectional many-to-many",
       "otherEntityField": "name",
       "otherEntityName": "tag",
       "otherEntityRelationshipName": "entry",
       "relationshipName": "tag",
       "relationshipSide": "left",
       "relationshipType": "many-to-many"
+    },
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "blog",
+      "otherEntityRelationshipName": "post",
+      "relationshipName": "blog",
+      "relationshipSide": "right",
+      "relationshipType": "many-to-one"
     }
   ],
-  "searchEngine": "no",
   "service": "serviceClass"
 }

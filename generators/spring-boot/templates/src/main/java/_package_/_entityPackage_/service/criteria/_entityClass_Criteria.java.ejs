@@ -1,5 +1,6 @@
-package <%- entityAbsolutePackage %>.<%_ if(jpaMetamodelFiltering && reactive) { _%>domain<%_ } else { _%>service<%_ } _%>.criteria;
+package <%- entityAbsolutePackage %>.<%- jpaMetamodelFiltering && reactive ? 'domain' : 'service' %>.criteria;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Optional;
 import java.util.Objects;
@@ -7,8 +8,8 @@ import java.util.function.BiFunction;
 
 import org.springdoc.core.annotations.ParameterObject;
 import tech.jhipster.service.Criteria;
-<%_ for (const field of fields) {  _%>
-  <%_ if (field.fieldIsEnum === true) { _%>
+<%_ for (const field of fields) { _%>
+  <%_ if (field.fieldIsEnum) { _%>
 import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ } _%>
 <%_ } _%>
@@ -33,7 +34,6 @@ import tech.jhipster.service.filter.*;
 <%_ if (lombokCriteria) { _%>
 @Getter
 @Setter
-@Generated
 <%_ } _%>
 @SuppressWarnings("common-java:DuplicatedBlocks")
 public class <%- entityClass %>Criteria implements Serializable, Criteria {
@@ -58,6 +58,7 @@ public class <%- entityClass %>Criteria implements Serializable, Criteria {
     }
 <%_ } _%>
 
+    @Serial
     private static final long serialVersionUID = 1L;
 <%_ for (const filterableProperty of entityJavaFilterableProperties) { _%>
 
@@ -80,10 +81,10 @@ public class <%- entityClass %>Criteria implements Serializable, Criteria {
     public <%- entityClass %>Criteria copy() {
         return new <%- entityClass %>Criteria(this);
     }
-<%_ for (const { propertyJavaFilterName, propertyJavaFilterType, propertyJavaFilterJavaBeanName } of entityJavaFilterableProperties) { _%>
+<%_ for (const { propertyJavaFilterName, propertyJavaFilterType, propertyJavaFilterJavaBeanName, propertyFilterConsumerName, propertyFilterSupplierName } of entityJavaFilterableProperties) { _%>
     <%_ if (!lombokCriteria) { _%>
 
-    public <%- propertyJavaFilterType %> get<%- propertyJavaFilterJavaBeanName %>() {
+    public <%- propertyJavaFilterType %> <%- propertyFilterSupplierName %>() {
         return <%- propertyJavaFilterName %>;
     }
     <%_ } _%>
@@ -94,13 +95,13 @@ public class <%- entityClass %>Criteria implements Serializable, Criteria {
 
     public <%- propertyJavaFilterType %> <%- propertyJavaFilterName %>() {
         if (<%- propertyJavaFilterName %> == null) {
-            set<%- propertyJavaFilterJavaBeanName %>(new <%- propertyJavaFilterType %>());
+            <%- propertyFilterConsumerName %>(new <%- propertyJavaFilterType %>());
         }
         return <%- propertyJavaFilterName %>;
     }
     <%_ if (!lombokCriteria) { _%>
 
-    public void set<%- propertyJavaFilterJavaBeanName %>(<%- propertyJavaFilterType %> <%- propertyJavaFilterName %>) {
+    public void <%- propertyFilterConsumerName %>(<%- propertyJavaFilterType %> <%- propertyJavaFilterName %>) {
         this.<%- propertyJavaFilterName %> = <%- propertyJavaFilterName %>;
     }
     <%_ } _%>

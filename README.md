@@ -18,6 +18,13 @@ As this is a [JHipster](https://www.jhipster.tech/) blueprint, we expect you hav
 
 - [JHipster](https://www.jhipster.tech/)
 
+## Compatibility
+
+| Blueprint | JHipster | Node.js                  | Java |
+| --------- | -------- | ------------------------ | ---- |
+| 1.x       | 8.11.0   | ^18.19.0 \|\| >= 20.6.1  | 17   |
+| 2.x       | 9.4.0    | ^22.18.0 \|\| >= 24.11.0 | 21   |
+
 # Installation
 
 To install or update this blueprint:
@@ -30,16 +37,32 @@ npm install -g generator-jhipster-lombok
 
 To use this blueprint, run the below command
 
-````bash
-jhipster-lombok
-
-You can look for updated lombok blueprint specific options by running
-
 ```bash
-jhipster-lombok app --help
-````
+jhipster-lombok
+```
 
-And looking for `(blueprint option: lombok)` like
+## Options
+
+| Option               | CLI                                   | JDL `config`                 | Default                               |
+| -------------------- | ------------------------------------- | ---------------------------- | ------------------------------------- |
+| Classes using Lombok | `--lombok criteria dto entity mapper` | `lombok ["criteria", "dto"]` | `criteria`, `dto`, `entity`, `mapper` |
+| Builder for DTOs     | `--lombok-dto-builder`                | `lombokDtoBuilder true`      | `false`                               |
+
+The options are asked interactively on the first run and stored in `.yo-rc.json`.
+
+With Lombok enabled the blueprint:
+
+- generates entities, DTOs and criteria with `@Getter`/`@Setter` (plus `@NoArgsConstructor`/`@ToString` for entities and DTOs) instead of hand written accessors;
+- excludes entity relationships from `toString` (`@ToString.Exclude`) to avoid lazy loading and infinite recursion;
+- keeps the setters that maintain bidirectional relationships, the fluent methods and the `add`/`remove` helpers;
+- configures MapStruct mappers to use adders and to ignore Lombok builders;
+- adds `lombok` and `lombok-mapstruct-binding` to Maven or Gradle;
+- generates a `lombok.config` that marks Lombok generated code with `@lombok.Generated`, so JaCoCo and Sonar exclude only that code from coverage.
+
+## Upgrading JHipster
+
+The blueprint overrides some JHipster templates (see `generators/spring-boot/upstream/templates.js`).
+`generators/spring-boot/upstream/templates.spec.js` fails when those upstream templates change: merge the upstream changes into the blueprint templates, then run `npm run update-upstream-baseline`.
 
 ## Pre-release
 

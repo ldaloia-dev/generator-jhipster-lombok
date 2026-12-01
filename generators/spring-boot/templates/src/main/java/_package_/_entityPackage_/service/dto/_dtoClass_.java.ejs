@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2025 the original author or authors from the JHipster project.
+ Copyright 2013-2026 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -57,9 +57,9 @@ import java.util.UUID;
 <%_ if (anyFieldIsBlobDerived && databaseTypeSql) { _%>
 import jakarta.persistence.Lob;
 <%_ } _%>
-<%_ Object.keys(uniqueEnums).forEach(function(element) { _%>
-import <%- entityAbsolutePackage %>.domain.enumeration.<%- element %>;
-<%_ }); _%>
+<%_ for (const enumField of uniqueEnums) { _%>
+import <%- entityAbsolutePackage %>.domain.enumeration.<%- enumField.fieldType %>;
+<%_ } _%>
 
 <%_ for (const otherEntity of otherEntities.filter(otherEntity => otherEntity.entityPackage !== entityPackage)) { _%>
 import <%- `${otherEntity.entityAbsolutePackage}.service.dto.${otherEntity.dtoClass}` %>;
@@ -79,64 +79,69 @@ import lombok.*;
 @Setter
 @NoArgsConstructor
 @ToString
-@Generated
+  <%_ if (lombokDtoBuilder) { _%>
+@AllArgsConstructor
+@Builder
+  <%_ } _%>
 <%_ } _%>
 @SuppressWarnings("common-java:DuplicatedBlocks")
 public class <%- dtoClass %> implements Serializable {
-
 <%_ for (property of restProperties) { _%>
-  <%_ if (typeof property.propertyJavadoc) { _%>
+
+  <%_ if (property.propertyJavadoc) { _%>
 <%- property.propertyJavadoc %>
-  <%_ }
-  const field = property.fieldName ? property : undefined;
-  const relationship = property.relationshipName ? property : undefined;
-  const required = field && field.fieldValidate && field.fieldValidationRequired;
+  <%_ } _%>
+  <%_ const field = property.fieldName ? property : undefined;
+      const relationship = property.relationshipName ? property : undefined;
+      const required = field && field.fieldValidate && field.fieldValidationRequired;
   _%>
   <%_ if (field) { _%>
-    <%_ if (property.fieldValidate ) { _%>
-    <%- include('/_global_partials_entity_/field_validators', {field, reactive}); -%>
+    <%_ if (property.fieldValidate) { _%>
+    <%- field.javaFieldValidatorsPartial %>
     <%_ } _%>
   <%_ } _%>
   <%_ if (relationship && relationship.relationshipRequired) { _%>
     @NotNull
   <%_ } _%>
   <%_ if (property.propertyApiDescription) { _%>
-    @Schema(description = "<%- property.propertyApiDescription %>"<% if (required) { %>, requiredMode = Schema.RequiredMode.REQUIRED<% } %>)
+    @Schema(description = "<%- property.propertyApiDescription %>"<%- required ? ', requiredMode = Schema.RequiredMode.REQUIRED' : '' %>)
   <%_ } _%>
   <%_ if (property.fieldTypeBytes && databaseTypeSql) { _%>
     @Lob
   <%_ } _%>
-    private <%- property.propertyDtoJavaType %> <%- property.propertyName %><% if (property.collection && relationship) { %> = new HashSet<>()<% } %>;
-
+  <%_ if (lombokDtoBuilder && property.collection && relationship) { _%>
+    @Builder.Default
+  <%_ } _%>
+    private <%- property.propertyDtoJavaType %> <%- property.propertyName %><%- property.collection && relationship ? ' = new HashSet<>()' : '' %>;
   <%_ if (property.fieldWithContentType) { _%>
-    private String <%- property.propertyName %>ContentType;
-  <%_ }
-}
-_%>
 
+    private String <%- property.propertyName %>ContentType;
+  <%_ } _%>
+<%_ } _%>
 <%_ for (property of restProperties) { _%>
   <%_ if (!lombokDto) { _%>
-    public <%- property.propertyDtoJavaType %> get<%- property.propertyJavaBeanName %>() {
+
+    public <%- property.propertyDtoJavaType %> <%- property.propertySupplierName %>() {
         return <%- property.propertyName %>;
     }
 
-    public void set<%- property.propertyJavaBeanName %>(<%- property.propertyDtoJavaType %> <%- property.propertyName %>) %> {
+    public void <%- property.propertyConsumerName %>(<%- property.propertyDtoJavaType %> <%- property.propertyName %>) {
         this.<%- property.propertyName %> = <%- property.propertyName %>;
     }
   <%_ } _%>
   <%_ if (property.fieldWithContentType) { _%>
 
-    public String get<%- property.propertyJavaBeanName %>ContentType() {
+    public String <%- property.propertySupplierName %>ContentType() {
         return <%- property.propertyName %>ContentType;
     }
 
-    public void set<%- property.propertyJavaBeanName %>ContentType(String <%- property.propertyName %>ContentType) {
+    public void <%- property.propertyConsumerName %>ContentType(String <%- property.propertyName %>ContentType) {
         this.<%- property.propertyName %>ContentType = <%- property.propertyName %>ContentType;
     }
   <%_ } _%>
 <%_ } _%>
+<%_ const idNames = primaryKey ? [...primaryKey.fields.map(f => f.propertyName)] : []; _%>
 
-<%_ const idNames = primaryKey ? [...primaryKey.fields.map(f => f.propertyName)] : [] _%>
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -145,24 +150,24 @@ _%>
         if (!(o instanceof <%- dtoClass %>)) {
             return false;
         }
+<%_ if (embedded) { _%>
+        return false;
+<%_ } else { _%>
 
-<%_ if (!embedded) { _%>
         <%- dtoClass %> <%- dtoInstance %> = (<%- dtoClass %>) o;
-        if (<%- idNames.map(n => `this.${n} == null`).join(' && ') %>){
+        if (<%- idNames.map(n => `this.${n} == null`).join(' && ') %>) {
             return false;
         }
         return <%- idNames.map(n => `Objects.equals(this.${n}, ${dtoInstance}.${n})`).join(' &&\n            ') %>;
-<%_ } else { _%>
-        return false;
 <%_ } _%>
     }
 
     @Override
     public int hashCode() {
-<%_ if (!embedded) { _%>
-        return Objects.hash(<%- idNames.map(n => `this.${n}`).join(', ') %>);
-<%_ } else { _%>
+<%_ if (embedded) { _%>
         return getClass().hashCode();
+<%_ } else { _%>
+        return Objects.hash(<%- idNames.map(n => `this.${n}`).join(', ') %>);
 <%_ } _%>
     }
 <%_ if (!lombokDto) { _%>
@@ -171,9 +176,9 @@ _%>
     @Override
     public String toString() {
         return "<%- dtoClass %>{" +
-<%_ for ([idx, property] of restProperties.entries()) {
-  const isQuoted = property.fieldName && !property.fieldTypeNumeric _%>
-            "<%- idx === 0 ? '' : ', ' %><%- property.propertyName %>=<% if (isQuoted) { %>'<% } %>" + get<%- property.propertyJavaBeanName %>() <% if (isQuoted) { %>+ "'" <% } %>+
+<%_ for ([idx, property] of restProperties.entries()) { _%>
+  <%_ const isQuoted = property.fieldName && !property.fieldTypeNumeric; _%>
+            "<%- idx === 0 ? '' : ', ' %><%- property.propertyName %>=<%- isQuoted ? '\'' : '' %>" + <%- property.propertySupplierName %>() <%- isQuoted ? '+ "\'" ' : '' %>+
 <%_ } _%>
             "}";
     }

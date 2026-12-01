@@ -1,0 +1,5 @@
+{
+  "sample-mongodb-app": {
+    "os": "ubuntu-22.04"
+  }
+}

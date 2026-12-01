@@ -1,0 +1,21 @@
+{
+  "annotations": {
+    "changelogDate": "20210928234019"
+  },
+  "applications": ["*"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "name",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "birthDate",
+      "fieldType": "LocalDate"
+    }
+  ],
+  "name": "Author",
+  "relationships": [],
+  "service": "serviceClass"
+}
