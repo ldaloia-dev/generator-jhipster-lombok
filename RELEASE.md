@@ -3,7 +3,8 @@
 How a new version of `generator-jhipster-lombok` is prepared and published to npm.
 
 Publishing is automated: the [Publish workflow](.github/workflows/publish.yml) runs when a **GitHub Release is published**,
-runs the tests and executes `npm publish` through npm **trusted publishing** (GitHub OIDC): no npm token is stored in the repository.
+runs the tests and **stages** the version on npm with `npm stage publish`, authenticated through npm **trusted publishing** (GitHub OIDC):
+no npm token is stored in the repository. A staged version is not public until a maintainer approves it with 2FA (step 6).
 Nobody runs `npm publish` from a local machine.
 
 ## Prerequisites
@@ -11,7 +12,9 @@ Nobody runs `npm publish` from a local machine.
 - Node.js `^22.18.0 || >= 24.11.0` (`nvm use 24`) and Java 21.
 - Push rights on `main` in `ldaloia-dev/generator-jhipster-lombok`.
 - Trusted publisher configured on npmjs.com (one-time setup): package `generator-jhipster-lombok` → Settings → Trusted Publisher →
-  GitHub Actions, repository `ldaloia-dev/generator-jhipster-lombok`, workflow `publish.yml`, with **publish directly** allowed.
+  GitHub Actions, repository `ldaloia-dev/generator-jhipster-lombok`, workflow `publish.yml`. `npm stage publish` is always allowed;
+  **publish directly** and **manage dist-tags** can stay disabled.
+- 2FA enabled on the npm account of the maintainer who approves the release, and npm 11 locally (`npm stage --help` must work).
 
 ## Versioning
 
@@ -84,11 +87,22 @@ git push origin main --follow-tags
 2. Choose the tag `vX.Y.Z`, title `vX.Y.Z`.
 3. Write the release notes (**Generate release notes** is a good starting point) using these sections when relevant:
    `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. Breaking changes and new requirements go first.
-4. **Publish release**: this starts the Publish workflow.
+4. **Publish release**: this starts the Publish workflow, which stages `X.Y.Z` on npm.
 
-## 6. Verify
+## 6. Approve the staged version
 
-- GitHub → **Actions** → **Publish**: the run must be green.
+GitHub → **Actions** → **Publish**: the run must be green. Then, from a machine logged in to npm (`npm login`) with the maintainer account:
+
+```bash
+npm stage list generator-jhipster-lombok
+npm stage view <stage-id>       # optional: check version, tag and files
+npm stage approve <stage-id>    # asks for 2FA and publishes the version
+```
+
+Use `npm stage reject <stage-id>` (2FA) to discard a wrong staged version: its version number can then be staged again.
+
+## 7. Verify
+
 - `npm view generator-jhipster-lombok version` shows `X.Y.Z`.
 - Install the published version in a test app and generate once:
 
@@ -99,9 +113,8 @@ npx jhipster-lombok --skip-install
 
 ## If publishing fails
 
-- `401`/`403`/`404` from npm: check the trusted publisher on npmjs.com (repository, workflow file name `publish.yml`, **publish directly** allowed),
+- `401`/`403`/`404` from npm: check the trusted publisher on npmjs.com (repository, workflow file name `publish.yml`),
   then use **Re-run jobs** on the failed workflow run.
-- Version staged instead of published: the trusted publisher only allows `npm stage publish`. Promote the staged version on npmjs.com
-  (requires 2FA) or allow **publish directly**.
-- Tests failing in the workflow: fix on `main`, then release a new patch version. A version already published on npm cannot be published again.
+- Version already staged (the workflow was re-run): approve or reject the existing staged version with `npm stage list` / `approve` / `reject`.
+- Tests failing in the workflow: fix on `main`, then release a new patch version. A version already published or staged on npm cannot be staged again.
 - Wrong version published: `npm deprecate generator-jhipster-lombok@X.Y.Z "<reason>"` and release a new version. Avoid `npm unpublish`.

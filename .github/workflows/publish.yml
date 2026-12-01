@@ -17,9 +17,10 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org/
-      # Trusted publishing requires npm >= 11.5.1
+      # Trusted publishing and `npm stage` require a recent npm 11
       - run: npm install -g npm@11
       - run: npm ci
       - run: npm test
-      # No token: npm authenticates this workflow through the trusted publisher configured on npmjs.com
-      - run: npm publish --access public --provenance
+      # No token: npm authenticates this workflow through the trusted publisher configured on npmjs.com.
+      # The version is only staged: a maintainer approves it with 2FA (npm stage approve <stage-id>).
+      - run: npm stage publish --access public --provenance
