@@ -2,7 +2,7 @@
   "annotations": {
     "changelogDate": "20210928233919"
   },
-  "applications": ["jhipster"],
+  "applications": ["*"],
   "dto": "mapstruct",
   "fields": [
     {
@@ -12,8 +12,17 @@
       "fieldValidateRulesMinlength": "2"
     }
   ],
+  "jpaMetamodelFiltering": true,
   "name": "Tag",
   "relationships": [
+    {
+      "documentation": "unidirectional self reference",
+      "otherEntityField": "name",
+      "otherEntityName": "tag",
+      "relationshipName": "parent",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
     {
       "otherEntityName": "post",
       "otherEntityRelationshipName": "tag",
@@ -22,6 +31,5 @@
       "relationshipType": "many-to-many"
     }
   ],
-  "searchEngine": "no",
   "service": "serviceClass"
 }

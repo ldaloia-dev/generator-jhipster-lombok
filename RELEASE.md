@@ -1,136 +1,104 @@
 # Release process
 
-This document describes the standard release workflow for this project and is intentionally version-agnostic.
-It can be reused for every release, regardless of the current major or minor version.
+How a new version of `generator-jhipster-lombok` is prepared and published to npm.
 
-## Goals
+Publishing is automated: the [Publish workflow](.github/workflows/publish.yml) runs when a **GitHub Release is published**,
+runs the tests and executes `npm publish` with the `NPM_TOKEN` repository secret.
+Nobody runs `npm publish` from a local machine.
 
-- Keep the release flow consistent across versions.
-- Preserve compatibility with the current JHipster major version.
-- Ensure Blueprint-specific Lombok customizations remain intact.
-- Verify templates, configuration, and generated output before publishing.
+## Prerequisites
 
-## Before releasing
+- Node.js `^22.18.0 || >= 24.11.0` (`nvm use 24`) and Java 21.
+- Push rights on `main` in `ldaloia-dev/generator-jhipster-lombok`.
+- A valid npm automation token with publish rights on `generator-jhipster-lombok`, stored as the `NPM_TOKEN` secret
+  (GitHub → Settings → Secrets and variables → Actions). Tokens expire: check it before releasing.
 
-1. Update the project dependencies to the target JHipster version.
-2. Check whether upstream templates changed and copy the relevant files if needed.
-3. Review all blueprint customizations to confirm Lombok logic remains active.
-4. Run the full validation suite locally.
-5. Ensure GitHub Actions and runtime requirements match the supported toolchain.
+## Versioning
 
-## Standard release checklist
+[Semantic Versioning](https://semver.org/):
 
-- [ ] The project builds successfully.
-- [ ] Linting and formatting checks pass.
-- [ ] Unit and compatibility tests pass.
-- [ ] JHipster template compatibility is checked against the target version.
-- [ ] Blueprint customizations are preserved and validated.
-- [ ] Documentation is up to date.
-- [ ] The changelog contains the new release notes.
-- [ ] The package version is updated according to the release policy.
-- [ ] Tags and GitHub release metadata are prepared.
+- **major**: new JHipster major (e.g. 8 → 9), raised Node.js/Java requirements, removed options.
+- **minor**: new options or features, JHipster minor upgrades without breaking changes.
+- **patch**: fixes.
 
-## Recommended release flow
+## 1. Upgrade JHipster (only when changing the JHipster version)
 
-### 1. Update dependencies and compatibility targets
-
-Align the blueprint with the supported JHipster version and the required Node.js engine.
-
-Typical steps:
+Work on a branch.
 
 ```bash
-npm install
-npm update generator-jhipster
+npm install --save-exact generator-jhipster@X.Y.Z
 ```
 
-If upstream JHipster templates changed, compare the relevant template files and merge the upstream updates while preserving blueprint-specific Lombok edits.
+1. Update `engines` in `package.json` (`generator-jhipster` and, if JHipster raised them, `node`/`npm`).
+2. Run the tests. `generators/spring-boot/upstream/templates.spec.js` fails for every overridden template that changed upstream:
+   - diff the old upstream template (`npm pack generator-jhipster@<baseline version>`) against the new one in `node_modules/generator-jhipster/dist/generators`;
+   - apply the upstream changes to the blueprint template, keeping the Lombok blocks (`lombokEntity`, `lombokDto`, `lombokCriteria`, `lombokMapper`, `lombokDtoBuilder`);
+   - refresh the baseline: `npm run update-upstream-baseline`.
+3. Update `jhipsterVersion` in `.yo-rc.json` and in `.blueprint/generate-sample/templates/samples/*/.yo-rc.json`.
+4. Check Java/Node versions used by `.github/workflows/*.yml`.
+5. Update the compatibility table in `README.md`.
 
-### 2. Validate the blueprint
-
-Run the project checks before creating a release:
+## 2. Validate
 
 ```bash
-npm run test
-npm run lint
-npm run prettier-check
+npm ci
+npm test
 ```
 
-If compatibility tests exist, run them as well:
+`npm test` runs Prettier, ESLint and Vitest (`pretest` + `test`). Snapshots are refreshed with `npm run update-snapshot`: review the diff before committing it.
+
+Generate and build at least one sample app (each sample contains `LombokToStringTest`):
 
 ```bash
-npm test -- --runInBand
+mkdir -p /tmp/lombok-sample && cd /tmp/lombok-sample
+<path-to-blueprint>/cli/cli.cjs generate-sample sample-maven-app --skip-jhipster-dependencies --skip-install
+./mvnw test
 ```
 
-### 3. Update release metadata
+Available samples: `sample-maven-app`, `sample-gradle-app`, `sample-reactive-app`, `sample-mongodb-app`.
+The [Verify Sample Projects](.github/workflows/samples.yml) workflow builds all of them on every pull request.
 
-- Bump the project version according to the semantic versioning policy.
-- Add the release notes to `CHANGELOG.md`.
-- Ensure any README or docs references reflect the supported JHipster version and toolchain.
+## 3. Merge to `main`
 
-### 4. Prepare the Git release
+Open a pull request, wait for the **Generator** and **Verify Sample Projects** workflows to be green, then merge.
+
+## 4. Bump the version and tag
+
+From an up to date `main`, with a clean working tree:
 
 ```bash
 git checkout main
 git pull --ff-only origin main
-git add .
-git commit -m "chore: prepare release"
-git tag vX.Y.Z
-git push origin main --tags
+npm version major   # or minor / patch, or an explicit version: npm version 2.0.0
 ```
 
-### 5. Publish the package
-
-Publish using the project's configured npm publishing workflow or the standard package command:
+`npm version` updates `package.json` and `package-lock.json`, creates the commit `X.Y.Z` and the tag `vX.Y.Z`.
 
 ```bash
-npm publish
+git push origin main --follow-tags
 ```
 
-If GitHub Actions are used for publishing, ensure the workflow is configured with the correct NPM token and Node version.
+## 5. Publish the GitHub Release
 
-## Handling JHipster upgrades
+1. GitHub → **Releases** → **Draft a new release**.
+2. Choose the tag `vX.Y.Z`, title `vX.Y.Z`.
+3. Write the release notes (**Generate release notes** is a good starting point) using these sections when relevant:
+   `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. Breaking changes and new requirements go first.
+4. **Publish release**: this starts the Publish workflow.
 
-When upgrading to a new JHipster major or minor version:
+## 6. Verify
 
-1. Check upstream generator template changes.
-2. Identify any variables or template blocks that were renamed or removed.
-3. Update the blueprint template files without overwriting Lombok-specific custom logic.
-4. Re-run validation tests.
-5. Confirm the generated output still contains the expected Lombok-managed classes.
+- GitHub → **Actions** → **Publish**: the run must be green.
+- `npm view generator-jhipster-lombok version` shows `X.Y.Z`.
+- Install the published version in a test app and generate once:
 
-## Release notes structure
-
-The changelog should use a consistent structure for all versions:
-
-```md
-## [X.Y.Z] - YYYY-MM-DD
-
-### Added
-
-- ...
-
-### Changed
-
-- ...
-
-### Deprecated
-
-- ...
-
-### Removed
-
-- ...
-
-### Fixed
-
-- ...
-
-### Security
-
-- ...
+```bash
+npm install -D generator-jhipster-lombok@X.Y.Z
+npx jhipster-lombok --skip-install
 ```
 
-## Final recommendation
+## If publishing fails
 
-Keep this file as a stable project-wide release guide, and keep version-specific details in `CHANGELOG.md`.
-This keeps the release process reusable and avoids coupling the procedure to a single version number.
+- `401`/`403` from npm: the `NPM_TOKEN` secret is missing or expired. Replace it and use **Re-run jobs** on the failed workflow run.
+- Tests failing in the workflow: fix on `main`, then release a new patch version. A version already published on npm cannot be published again.
+- Wrong version published: `npm deprecate generator-jhipster-lombok@X.Y.Z "<reason>"` and release a new version. Avoid `npm unpublish`.

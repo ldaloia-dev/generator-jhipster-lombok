@@ -1,0 +1,9 @@
+{
+  "jhipsterVersion": "9.4.0",
+  "templates": {
+    "java/generators/domain/templates/src/main/java/_package_/_entityPackage_/domain/_persistClass_.java.jhi.ejs": "18203a755aa030b6a3bda8a176281a9bba5edc97e6c1754a0191c5778172ef6a",
+    "spring-boot/templates/src/main/java/_package_/_entityPackage_/service/criteria/_entityClass_Criteria.java.ejs": "48db774ca8fedd76274b7e8f8583f0b748950d49648eb8bd8043f7d6ce1997ec",
+    "spring-boot/templates/src/main/java/_package_/_entityPackage_/service/dto/_dtoClass_.java.ejs": "938d4f3fd09d9c7ba268facc7bd63387ac43d8f30cd5d9e9f2f222eb9c57267c",
+    "spring-boot/templates/src/main/java/_package_/_entityPackage_/service/mapper/_entityClass_Mapper.java.ejs": "7b441c857032e03857e1c4f81c1629033377c5a3ca016c133f5b2cb542e4c9e0"
+  }
+}

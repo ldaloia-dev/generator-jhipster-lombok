@@ -119,8 +119,8 @@ jobs:
           fetch-depth: 2
       - uses: jhipster/actions/setup-runner@v0
         with:
-          java-version: '17'
-          node-version: '22'
+          java-version: '21'
+          node-version: '24'
           maven-cache: true
           gradle-cache: true
           binary-dir: ${{ github.workspace }}/generator-jhipster-lombok/cli/
