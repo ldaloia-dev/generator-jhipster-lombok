@@ -12,6 +12,10 @@
   "bugs": {
     "url": "https://github.com/ldaloia-dev/generator-jhipster-lombok/issues"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ldaloia-dev/generator-jhipster-lombok.git"
+  },
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
