@@ -102,7 +102,16 @@ public interface <%- entityClass %>Mapper extends EntityMapper<<%- dtoClass %>, 
     @Mapping(target = "remove<%- relationship.relationshipNameCapitalized %>", ignore = true)
     <%_ } _%>
   <%_ } _%>
-  <%_ if (renMapAnotDto) { _%>
+  <%_ if (lombokMapper) { _%>
+    <%_ /* Entities have properties that DTOs never carry (inverse relationships, remove* helpers): do not warn about them for DTO -> entity mappings. */ _%>
+    @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE)
+    <%- persistClass %> toEntity(<%- dtoClass %> <%- dtoInstance %>);
+
+    @Override
+    @Named("partialUpdate")
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE, unmappedTargetPolicy = ReportingPolicy.IGNORE)
+    void partialUpdate(@MappingTarget <%- persistClass %> entity, <%- dtoClass %> dto);
+  <%_ } else if (renMapAnotDto) { _%>
     <%- persistClass %> toEntity(<%- dtoClass %> <%- dtoInstance %>);
   <%_ } _%>
   <%_ for (const { otherEntity, relatedField, collection } of otherEntitiesFields) { _%>

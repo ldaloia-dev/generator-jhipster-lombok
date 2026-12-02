@@ -1,8 +1,37 @@
 import BaseApplicationGenerator from 'generator-jhipster/generators/base-application';
 import { javaMainPackageTemplatesBlock } from 'generator-jhipster/generators/java/support';
 
+import { replaceConstructorWithRequiredArgsConstructor, replaceLoggerWithSlf4j } from './support/lombok-transforms.js';
+
 // Not managed by the Spring Boot BOM.
 const LOMBOK_MAPSTRUCT_BINDING_VERSION = '0.2.0';
+
+const GENERATED_SOURCES_DIR = 'build/generated/sources/annotationProcessor/java/main';
+
+// JHipster's `eclipse { sourceSets { ... } }` block resolves `sourceSets` to the Gradle project, so the annotation processor
+// output becomes a main source folder. Lombok disables Gradle incremental annotation processing, so the next compilation
+// sees the generated MapStruct implementations as sources and fails with
+// "No implementation was created for XxxMapper due to having a problem in the erroneous element".
+const JHIPSTER_ECLIPSE_BLOCK =
+  /\neclipse \{\n\s*sourceSets \{\n\s*main \{\n\s*java \{\n\s*srcDirs \+= \["build\/generated\/sources\/annotationProcessor\/java\/main"\]\n\s*\}\n\s*\}\n\s*\}\n\}\n/;
+
+// Same intent (generated sources visible in Eclipse), applied to the Eclipse classpath only.
+const ECLIPSE_ONLY_BLOCK = `
+eclipse {
+    classpath {
+        file {
+            whenMerged {
+                // Annotation processor output (MapStruct implementations) as an Eclipse source folder only:
+                // adding it to the Gradle main source set breaks recompilation with Lombok + MapStruct.
+                entries += new org.gradle.plugins.ide.eclipse.model.SourceFolder("${GENERATED_SOURCES_DIR}", null)
+            }
+        }
+    }
+}
+`;
+
+const isLombokEnabled = application =>
+  ['lombokCriteria', 'lombokDto', 'lombokEntity', 'lombokMapper', 'lombokConstructor', 'lombokLog'].some(flag => application[flag]);
 
 export default class extends BaseApplicationGenerator {
   constructor(args, opts, features) {
@@ -22,6 +51,8 @@ export default class extends BaseApplicationGenerator {
         application.lombokDto = classes.includes('dto');
         application.lombokEntity = classes.includes('entity');
         application.lombokMapper = classes.includes('mapper');
+        application.lombokConstructor = classes.includes('constructor');
+        application.lombokLog = classes.includes('log');
         application.lombokDtoBuilder = application.lombokDto && Boolean(this.jhipsterConfigWithDefaults.lombokDtoBuilder);
       },
     });
@@ -30,8 +61,7 @@ export default class extends BaseApplicationGenerator {
   get [BaseApplicationGenerator.WRITING]() {
     return this.asWritingTaskGroup({
       async writeLombokConfig({ application }) {
-        const { lombokCriteria, lombokDto, lombokEntity, lombokMapper } = application;
-        if (!lombokCriteria && !lombokDto && !lombokEntity && !lombokMapper) return;
+        if (!isLombokEnabled(application)) return;
         await this.writeFiles({ templates: ['lombok.config'], context: application });
       },
     });
@@ -40,8 +70,7 @@ export default class extends BaseApplicationGenerator {
   get [BaseApplicationGenerator.POST_WRITING]() {
     return this.asPostWritingTaskGroup({
       addLombokDependencies({ application, source }) {
-        const { lombokCriteria, lombokDto, lombokEntity, lombokMapper } = application;
-        if (!lombokCriteria && !lombokDto && !lombokEntity && !lombokMapper) return;
+        if (!isLombokEnabled(application)) return;
 
         // Lombok version is managed by the Spring Boot BOM (Maven parent / Gradle dependency-management plugin).
         source.addJavaDefinitions({
@@ -58,20 +87,9 @@ export default class extends BaseApplicationGenerator {
           ],
         });
       },
-      removeGeneratedSourcesFromGradleSourceSet({ application }) {
-        const { buildToolGradle, lombokCriteria, lombokDto, lombokEntity, lombokMapper } = application;
-        if (!buildToolGradle || (!lombokCriteria && !lombokDto && !lombokEntity && !lombokMapper)) return;
-
-        // JHipster's `eclipse { sourceSets { ... } }` block resolves `sourceSets` to the Gradle project, so the annotation
-        // processor output becomes a main source folder. Lombok disables Gradle incremental annotation processing, so the
-        // next compilation sees the generated MapStruct implementations as sources and fails with
-        // "No implementation was created for XxxMapper due to having a problem in the erroneous element".
-        this.editFile('build.gradle', { ignoreNonExisting: true }, content =>
-          content.replace(
-            /\neclipse \{\n\s*sourceSets \{\n\s*main \{\n\s*java \{\n\s*srcDirs \+= \["build\/generated\/sources\/annotationProcessor\/java\/main"\]\n\s*\}\n\s*\}\n\s*\}\n\}\n/,
-            '\n',
-          ),
-        );
+      moveGeneratedSourcesToEclipseClasspath({ application }) {
+        if (!application.buildToolGradle || !isLombokEnabled(application)) return;
+        this.editFile('build.gradle', { ignoreNonExisting: true }, content => content.replace(JHIPSTER_ECLIPSE_BLOCK, ECLIPSE_ONLY_BLOCK));
       },
     });
   }
@@ -114,6 +132,34 @@ export default class extends BaseApplicationGenerator {
           ],
           context: { ...application, ...entity },
         });
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_WRITING_ENTITIES]() {
+    return this.asPostWritingEntitiesTaskGroup({
+      lombokServicesAndResources({ application, entities }) {
+        const { lombokConstructor, lombokLog, srcMainJava } = application;
+        if (!lombokConstructor && !lombokLog) return;
+
+        for (const entity of entities.filter(entity => !entity.builtIn && !entity.skipServer)) {
+          const { entityAbsolutePackage, entityClass } = entity;
+          const packageFolder = `${srcMainJava}${entityAbsolutePackage.replaceAll('.', '/')}/`;
+          const classes = {
+            [`${packageFolder}service/${entityClass}Service.java`]: `${entityClass}Service`,
+            [`${packageFolder}service/impl/${entityClass}ServiceImpl.java`]: `${entityClass}ServiceImpl`,
+            [`${packageFolder}service/${entityClass}QueryService.java`]: `${entityClass}QueryService`,
+            [`${packageFolder}web/rest/${entityClass}Resource.java`]: `${entityClass}Resource`,
+          };
+          for (const [file, className] of Object.entries(classes)) {
+            this.editFile(file, { ignoreNonExisting: true }, content => {
+              let result = content;
+              if (lombokLog) result = replaceLoggerWithSlf4j(result, className);
+              if (lombokConstructor) result = replaceConstructorWithRequiredArgsConstructor(result, className);
+              return result;
+            });
+          }
+        }
       },
     });
   }

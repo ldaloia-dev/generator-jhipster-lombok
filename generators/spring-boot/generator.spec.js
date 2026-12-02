@@ -125,10 +125,27 @@ describe('SubGenerator spring-boot of lombok JHipster blueprint', () => {
       });
 
       it('should generate the Mapper with lombok options', () => {
+        const file = `${PACKAGE_FOLDER}/service/mapper/PostMapper.java`;
         result.assertFileContent(
-          `${PACKAGE_FOLDER}/service/mapper/PostMapper.java`,
+          file,
           'builder = @Builder(disableBuilder = true),\n    collectionMappingStrategy = CollectionMappingStrategy.ADDER_PREFERRED',
         );
+        // no unmapped target warnings for DTO -> entity mappings (inverse relationships, remove* helpers)
+        result.assertFileContent(
+          file,
+          /@BeanMapping\(unmappedTargetPolicy = ReportingPolicy\.IGNORE\)\n\s+Post toEntity\(PostDTO postDTO\);/,
+        );
+        result.assertFileContent(
+          file,
+          /@BeanMapping\(\s*nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy\.IGNORE,\s*unmappedTargetPolicy = ReportingPolicy\.IGNORE\s*\)\n\s+void partialUpdate\(@MappingTarget Post entity, PostDTO dto\);/,
+        );
+        result.assertFileContent(`${PACKAGE_FOLDER}/service/mapper/AuthorMapper.java`, 'Author toEntity(AuthorDTO authorDTO);');
+      });
+
+      it('should keep JHipster constructors and loggers (opt-in options)', () => {
+        result.assertFileContent(`${PACKAGE_FOLDER}/service/PostService.java`, 'public PostService(');
+        result.assertFileContent(`${PACKAGE_FOLDER}/service/PostService.java`, 'LoggerFactory.getLogger(PostService.class)');
+        result.assertNoFileContent('lombok.config', 'lombok.log.fieldName');
       });
 
       if (buildTool === 'maven') {
@@ -144,8 +161,13 @@ describe('SubGenerator spring-boot of lombok JHipster blueprint', () => {
           result.assertFileContent('build.gradle', 'compileOnly "org.projectlombok:lombok"');
           result.assertFileContent('build.gradle', 'annotationProcessor "org.projectlombok:lombok"');
           result.assertFileContent('build.gradle', 'annotationProcessor libs.lombok.mapstruct.binding');
-          // generated sources must not be a main source folder (breaks recompilation with Lombok + MapStruct)
-          result.assertNoFileContent('build.gradle', 'build/generated/sources/annotationProcessor/java/main');
+          // generated sources must not be a main source folder (breaks recompilation with Lombok + MapStruct)...
+          result.assertNoFileContent('build.gradle', /srcDirs \+= \["build\/generated\/sources\/annotationProcessor\/java\/main"\]/);
+          // ...but they stay visible in Eclipse
+          result.assertFileContent(
+            'build.gradle',
+            /eclipse \{\n\s+classpath \{\n\s+file \{\n\s+whenMerged \{[^}]*new org\.gradle\.plugins\.ide\.eclipse\.model\.SourceFolder\("build\/generated\/sources\/annotationProcessor\/java\/main", null\)/,
+          );
         });
       }
     });
@@ -216,6 +238,77 @@ describe('SubGenerator spring-boot of lombok JHipster blueprint', () => {
 
     it('should generate the DTO with lombok', () => {
       result.assertFileContent(`${PACKAGE_FOLDER}/service/dto/PostDTO.java`, 'import lombok.*;');
+    });
+  });
+
+  const assertConstructorAndLog = classes => {
+    for (const [file, className] of classes) {
+      const path = `${PACKAGE_FOLDER}/${file}`;
+      result.assertNoFileContent(path, `public ${className}(`);
+      result.assertNoFileContent(path, 'LoggerFactory');
+      result.assertFileContent(
+        path,
+        new RegExp(`@(Slf4j|RequiredArgsConstructor)\\n@(Slf4j|RequiredArgsConstructor)\\npublic class ${className}\\b`),
+      );
+      result.assertFileContent(path, 'LOG.debug(');
+    }
+  };
+
+  describe('with constructor and log', () => {
+    beforeAll(async () => {
+      await runGenerator({ lombok: [...ALL_CLASSES, 'constructor', 'log'] });
+    });
+
+    it('should configure the Lombok logger field name', () => {
+      result.assertFileContent('lombok.config', 'lombok.log.fieldName = LOG');
+    });
+
+    it('should use @RequiredArgsConstructor and @Slf4j in services, query services and resources', () => {
+      assertConstructorAndLog([
+        ['service/PostService.java', 'PostService'],
+        ['service/PostQueryService.java', 'PostQueryService'],
+        ['web/rest/PostResource.java', 'PostResource'],
+      ]);
+      result.assertFileContent(`${PACKAGE_FOLDER}/web/rest/PostResource.java`, 'private final PostService postService;');
+    });
+
+    it('should not touch JHipster built-in classes', () => {
+      result.assertFileContent(`${PACKAGE_FOLDER}/service/UserService.java`, 'LoggerFactory.getLogger(UserService.class)');
+    });
+  });
+
+  describe('with constructor and log and serviceImpl', () => {
+    beforeAll(async () => {
+      await runGenerator(
+        { lombok: ['constructor', 'log'] },
+        { entities: sqlEntities.map(entity => ({ ...entity, service: 'serviceImpl' })) },
+      );
+    });
+
+    it('should use @RequiredArgsConstructor and @Slf4j in service implementations', () => {
+      assertConstructorAndLog([
+        ['service/impl/PostServiceImpl.java', 'PostServiceImpl'],
+        ['web/rest/PostResource.java', 'PostResource'],
+      ]);
+      result.assertFileContent(`${PACKAGE_FOLDER}/service/PostService.java`, 'public interface PostService');
+    });
+
+    it('should add lombok even without lombok managed classes', () => {
+      result.assertFileContent('pom.xml', '<artifactId>lombok</artifactId>');
+      result.assertNoFileContent(`${PACKAGE_FOLDER}/domain/Post.java`, 'lombok');
+    });
+  });
+
+  describe('with constructor and log and reactive', () => {
+    beforeAll(async () => {
+      await runGenerator({ reactive: true, lombok: ['constructor', 'log'] });
+    });
+
+    it('should use @RequiredArgsConstructor and @Slf4j', () => {
+      assertConstructorAndLog([
+        ['service/PostService.java', 'PostService'],
+        ['web/rest/PostResource.java', 'PostResource'],
+      ]);
     });
   });
 

@@ -2,3 +2,7 @@
 config.stopBubbling = true
 # Mark Lombok generated methods with @lombok.Generated so JaCoCo and Sonar exclude only them from coverage
 lombok.addLombokGeneratedAnnotation = true
+<%_ if (lombokLog) { _%>
+# Keep the logger field name used by JHipster generated code
+lombok.log.fieldName = LOG
+<%_ } _%>
