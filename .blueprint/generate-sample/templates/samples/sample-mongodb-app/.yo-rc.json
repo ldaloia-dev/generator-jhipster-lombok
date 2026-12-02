@@ -12,7 +12,7 @@
     "lastLiquibaseTimestamp": 1632872359000,
     "nativeLanguage": "en",
     "testFrameworks": ["cypress"],
-    "lombok": ["criteria", "dto", "entity", "mapper"],
+    "lombok": ["criteria", "dto", "entity", "mapper", "constructor", "log"],
     "blueprints": [
       {
         "name": "generator-jhipster-lombok",
