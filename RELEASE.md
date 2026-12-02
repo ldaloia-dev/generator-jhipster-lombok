@@ -91,7 +91,11 @@ git push origin main --follow-tags
 
 ## 6. Approve the staged version
 
-GitHub → **Actions** → **Publish**: the run must be green. Then, from a machine logged in to npm (`npm login`) with the maintainer account:
+GitHub → **Actions** → **Publish**: the run must be green (its log shows `staged with id <stage-id>`).
+Then approve the staged version with the maintainer account, in one of these ways (both ask for 2FA):
+
+- **npmjs.com**: open the `generator-jhipster-lombok` package page while logged in, find the staged `X.Y.Z` and approve it.
+- **CLI**, from a machine logged in to npm (`npm login`):
 
 ```bash
 npm stage list generator-jhipster-lombok
@@ -99,7 +103,7 @@ npm stage view <stage-id>       # optional: check version, tag and files
 npm stage approve <stage-id>    # asks for 2FA and publishes the version
 ```
 
-Use `npm stage reject <stage-id>` (2FA) to discard a wrong staged version: its version number can then be staged again.
+Reject a wrong staged version with `npm stage reject <stage-id>` (2FA): its version number can then be staged again.
 
 ## 7. Verify
 
