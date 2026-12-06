@@ -1,5 +1,5 @@
 {
-  "jhipsterVersion": "9.4.0",
+  "jhipsterVersion": "9.5.0",
   "templates": {
     "java/generators/domain/templates/src/main/java/_package_/_entityPackage_/domain/_persistClass_.java.jhi.ejs": "18203a755aa030b6a3bda8a176281a9bba5edc97e6c1754a0191c5778172ef6a",
     "spring-boot/templates/src/main/java/_package_/_entityPackage_/service/criteria/_entityClass_Criteria.java.ejs": "48db774ca8fedd76274b7e8f8583f0b748950d49648eb8bd8043f7d6ce1997ec",

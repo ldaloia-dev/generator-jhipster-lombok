@@ -43,7 +43,7 @@
     "vitest": "vitest"
   },
   "dependencies": {
-    "generator-jhipster": "9.4.0"
+    "generator-jhipster": "9.5.0"
   },
   "devDependencies": {
     "ejs-lint": "2.0.1",
@@ -59,7 +59,7 @@
     "yeoman-test": ">=8.2.0"
   },
   "engines": {
-    "generator-jhipster": "9.4.0",
+    "generator-jhipster": "9.5.0",
     "node": "^22.18.0 || >= 24.11.0",
     "npm": ">= 10.0.0"
   }
