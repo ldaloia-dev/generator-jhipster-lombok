@@ -20,10 +20,11 @@ As this is a [JHipster](https://www.jhipster.tech/) blueprint, we expect you hav
 
 ## Compatibility
 
-| Blueprint | JHipster | Node.js                  | Java |
-| --------- | -------- | ------------------------ | ---- |
-| 1.x       | 8.11.0   | ^18.19.0 \|\| >= 20.6.1  | 17   |
-| 2.x       | 9.4.0    | ^22.18.0 \|\| >= 24.11.0 | 21   |
+| Blueprint   | JHipster | Node.js                  | Java |
+| ----------- | -------- | ------------------------ | ---- |
+| 1.x         | 8.11.0   | ^18.19.0 \|\| >= 20.6.1  | 17   |
+| 2.0.x–2.1.x | 9.4.0    | ^22.18.0 \|\| >= 24.11.0 | 21   |
+| 2.2.x       | 9.5.0    | ^22.18.0 \|\| >= 24.11.0 | 21   |
 
 # Installation
 
